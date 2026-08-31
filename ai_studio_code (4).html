@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ConnectLive — Real-Time Discovery & Chat</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js for interactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #07090e;
+            color: #f3f4f6;
+            overflow-x: hidden;
+        }
+        .bg-glow-1 {
+            position: absolute;
+            width: 700px;
+            height: 700px;
+            background: radial-gradient(circle, rgba(236, 72, 153, 0.12) 0%, rgba(147, 51, 234, 0.04) 50%, transparent 70%);
+            top: -150px;
+            left: 20%;
+            z-index: -1;
+            pointer-events: none;
+            filter: blur(60px);
+        }
+        .bg-glow-2 {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, transparent 70%);
+            top: 40%;
+            right: 10%;
+            z-index: -1;
+            pointer-events: none;
+            filter: blur(80px);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.025);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .glass-card:hover {
+            border-color: rgba(236, 72, 153, 0.35);
+            box-shadow: 0 25px 50px -12px rgba(236, 72, 153, 0.25);
+            transform: translateY(-6px) scale(1.01);
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #07090e; }
+        ::-webkit-scrollbar-thumb { background: #1f293d; border-radius: 4px; }
+    </style>
+</head>
+<body class="relative min-h-screen flex flex-col justify-between" x-data="profileApp()">
+
+    <!-- Ambient Background Elements -->
+    <div class="bg-glow-1"></div>
+    <div class="bg-glow-2"></div>
+
+    <div>
+        <!-- Header / Nav -->
+        <header class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-24 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center shadow-lg shadow-pink-500/20">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+                <span class="text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-gray-200 to-gray-400 bg-clip-text text-transparent">Connect<span class="text-pink-500">Live</span></span>
+            </div>
+            
+            <!-- Live Online Counter Badge -->
+            <div class="flex items-center space-x-3 bg-white/[0.03] border border-white/10 px-4 py-2 rounded-full backdrop-blur-xl shadow-inner">
+                <span class="relative flex h-3 w-3">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <span class="text-sm font-medium text-gray-300">Online Active: <strong class="text-white font-bold" x-text="onlineCount"></strong>+</span>
+            </div>
+        </header>
+
+        <!-- Hero Section -->
+        <section class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center py-12">
+            <div class="inline-flex items-center space-x-2 mb-6 px-4 py-1.5 rounded-full bg-pink-500/10 border border-pink-500/20 text-pink-400 text-xs font-semibold tracking-wider uppercase shadow-inner">
+                <span>📍 Geo-Smart Detection Active: <strong class="text-white underline" x-text="detectedCountry"></strong></span>
+            </div>
+            <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight max-w-3xl mx-auto leading-[1.15]">
+                Instant Connections <span class="bg-gradient-to-r from-pink-500 via-purple-400 to-indigo-400 bg-clip-text text-transparent">Tailored For You</span>
+            </h1>
+            <p class="mt-5 text-gray-400 text-lg max-w-xl mx-auto font-normal">
+                Every visit surfaces a fresh, exclusive batch of active online profiles from your region. Connect instantly with zero hassle.
+            </p>
+        </section>
+
+        <!-- Profile Grid Section -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24">
+            <!-- Loading Skeleton State -->
+            <div x-show="loading" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <template x-for="i in 8">
+                    <div class="glass-card rounded-2xl h-96 p-4 animate-pulse flex flex-col justify-between">
+                        <div class="w-full h-64 bg-white/5 rounded-xl"></div>
+                        <div class="space-y-2">
+                            <div class="h-4 bg-white/5 rounded w-3/4"></div>
+                            <div class="h-3 bg-white/5 rounded w-1/2"></div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Actual Profile Grid -->
+            <div x-show="!loading" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                <template x-for="profile in currentProfiles" :key="profile.id">
+                    <div class="glass-card rounded-3xl overflow-hidden flex flex-col justify-between p-4 relative group">
+                        
+                        <!-- Top Badges -->
+                        <div class="absolute top-4 left-4 right-4 z-10 flex items-center justify-between pointer-events-none">
+                            <span class="bg-black/40 backdrop-blur-md text-emerald-400 text-xs px-3 py-1 rounded-full font-medium flex items-center space-x-1.5 border border-emerald-500/20 shadow-lg">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                <span>Active Now</span>
+                            </span>
+                            <span x-show="profile.isLocal" class="bg-gradient-to-r from-pink-600 to-purple-600 text-white text-xs px-2.5 py-1 rounded-full font-semibold shadow-md">
+                                Near You
+                            </span>
+                        </div>
+
+                        <!-- Profile Image Container (Randomuser.me Source) -->
+                        <div class="relative w-full h-72 rounded-2xl overflow-hidden mb-4 bg-gray-900">
+                            <img :src="profile.image" :alt="profile.name" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#07090e] via-transparent to-transparent opacity-90"></div>
+                            
+                            <!-- Name, Age & City overlay -->
+                            <div class="absolute bottom-4 left-4 right-4 text-white">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-xl font-bold tracking-wide" x-text="profile.name + ', ' + profile.age"></h3>
+                                    <span class="text-2xl drop-shadow-md" x-text="profile.flag"></span>
+                                </div>
+                                <p class="text-xs text-gray-300 font-medium flex items-center space-x-1 mt-0.5">
+                                    <svg class="w-3.5 h-3.5 text-pink-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                    <span x-text="profile.city"></span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Bio -->
+                        <p class="text-xs text-gray-400 mb-5 line-clamp-2 px-1 leading-relaxed" x-text="profile.bio"></p>
+
+                        <!-- Dynamic Action Button -->
+                        <button @click="openModal(profile)" 
+                            class="w-full py-3 px-4 rounded-xl font-bold text-xs uppercase tracking-wider transition-all duration-300 shadow-lg flex items-center justify-center space-x-2"
+                            :class="getActionClass(profile.action)">
+                            <span x-text="profile.action"></span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                        </button>
+                    </div>
+                </template>
+            </div>
+
+            <!-- See More Profiles Button -->
+            <div class="mt-16 text-center">
+                <button @click="loadMoreProfiles" class="group relative inline-flex items-center gap-3 bg-gradient-to-r from-pink-600 via-purple-600 to-indigo-600 hover:from-pink-500 hover:to-indigo-500 text-white font-bold px-9 py-4 rounded-2xl shadow-2xl shadow-pink-500/25 transition-all duration-300 transform hover:-translate-y-1">
+                    <span>Load Fresh Batch (12 Profiles)</span>
+                    <svg class="w-5 h-5 group-hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Interactive Chat/Connect Modal Popup -->
+    <div x-show="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" style="display: none;">
+        <div @click.away="showModal = false" class="glass-card bg-[#0b0f19]/95 border border-white/10 w-full max-w-md rounded-3xl p-6 relative shadow-2xl text-center">
+            <button @click="showModal = false" class="absolute top-4 right-4 text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 p-2 rounded-full transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+            
+            <div v-if="selectedProfile">
+                <div class="relative w-24 h-24 rounded-full overflow-hidden mx-auto mb-4 border-2 border-pink-500/50 shadow-xl">
+                    <img :src="selectedProfile.image" class="w-full h-full object-cover">
+                </div>
+                <h3 class="text-2xl font-bold text-white" x-text="selectedProfile.name + ', ' + selectedProfile.age"></h3>
+                <p class="text-xs text-pink-400 mt-1 font-medium" x-text="selectedProfile.city + ' ' + selectedProfile.flag"></p>
+                <p class="text-sm text-gray-300 mt-3 px-4 italic" x-text="'\"' + selectedProfile.bio + '\"'"></p>
+
+                <div class="mt-6 space-y-3">
+                    <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 text-emerald-400 text-xs font-medium flex items-center justify-center space-x-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                        <span>User is currently online and ready to chat!</span>
+                    </div>
+                    <!-- Directs to YouTube when clicked -->
+                    <a href="https://www.youtube.com" target="_blank" class="block w-full py-3.5 bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-bold rounded-xl shadow-lg transition text-center uppercase tracking-wider text-xs">
+                        Open Live Chat (YouTube) 💬
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/5 py-8 text-center text-xs text-gray-500">
+        <p>&copy; 2026 ConnectLive Platform. Designed for high conversion & maximum engagement.</p>
+    </footer>
+
+    <!-- Script Application Logic -->
+    <script>
+        function profileApp() {
+            return {
+                onlineCount: 234,
+                detectedCountry: 'Bangladesh',
+                loading: false,
+                showModal: false,
+                selectedProfile: null,
+                allProfiles: [
+                    { id: 1, name: 'Mary', age: 22, city: 'Dhaka', flag: '🇧🇩', country: 'Bangladesh', isLocal: true, bio: 'Coffee lover, exploring tech and creative arts.', image: 'https://cdn.elitebabes.com/content/180746/0001-04.jpg', action: 'Chat Me' },
+                    { id: 2, name: 'Anna', age: 24, city: 'Chittagong', flag: '🇧🇩', country: 'Bangladesh', isLocal: true, bio: 'Music, travel, and weekend food-hunting.', image: 'https://cdn.elitebabes.com/content/171243/0001-09.jpg', action: 'Add Me' },
+                    { id: 3, name: 'Christina', age: 21, city: 'Sylhet', flag: '🇧🇩', country: 'Bangladesh', isLocal: true, bio: 'Photography enthusiast & nature lover.', image: 'https://cdn.elitebabes.com/content/2006103/0017-04_1200.jpg', action: 'Connect Me' },
+                    { id: 4, name: 'Nancy', age: 23, city: 'Dhaka', flag: '🇧🇩', country: 'Bangladesh', isLocal: true, bio: 'Always down for deep conversations.', image: 'https://cdn.elitebabes.com/content/180971/0006-10.jpg', action: 'Add Friend' },
+                    { id: 5, name: 'Denise', age: 22, city: 'Kolkata', flag: '🇮🇳', country: 'India', isLocal: false, bio: 'Bookworm and aspiring UI/UX designer.', image: 'https://cdn.elitebabes.com/content/241258/0001-08_1200.jpg', action: 'Chat Me' },
+                    { id: 6, name: 'Frances', age: 25, city: 'Karachi', flag: '🇵🇰', country: 'Pakistan', isLocal: false, bio: 'Fashion enthusiast and cat mom.', image: 'https://cdn.elitebabes.com/content/180470/0009-06.jpg', action: 'Open Profile' },
+                    { id: 7, name: 'Kathryn', age: 20, city: 'Rajshahi', flag: '🇧🇩', country: 'Bangladesh', isLocal: true, bio: 'Art, sketching, and indie music.', image: 'https://cdn.elitebabes.com/content/180912/0004-07.jpg', action: 'Connect Me' },
+                    { id: 8, name: 'Jessica', age: 23, city: 'Dhaka', flag: '🇧🇩', country: 'Bangladesh', isLocal: true, bio: 'Tech geek & code writer.', image: 'https://cdn.elitebabes.com/content/260720/0012-02_1200.jpg', action: 'Chat Me' },
+                    { id: 9, name: 'Cynthia', age: 24, city: 'London', flag: '🇬🇧', country: 'UK', isLocal: false, bio: 'Exploring cultures and new recipes.', image: 'https://cdn.elitebabes.com/content/260608/0004-02_1200.jpg', action: 'Add Me' },
+                    { id: 10, name: 'Katherine', age: 22, city: 'Khulna', flag: '🇧🇩', country: 'Bangladesh', isLocal: true, bio: 'Sunset chaser and fitness freak.', image: 'https://cdn.elitebabes.com/content/141110/zhenya-tenerezza-07.jpg', action: 'Add Friend' },
+                    { id: 11, name: 'Elizabeth', age: 21, city: 'Dubai', flag: '🇦🇪', country: 'UAE', isLocal: false, bio: 'Luxury lifestyle and travel vlogger.', image: 'https://cdn.elitebabes.com/content/201279/0002-08.jpg', action: 'Chat Me' },
+                    { id: 12, name: 'Sneha', age: 23, city: 'Mumbai', flag: '🇮🇳', country: 'India', isLocal: false, bio: 'Movie buff and food critic.', image: 'https://cdn.elitebabes.com/content/260616/0029-03_1200.jpg', action: 'Connect Me' },
+                    { id: 13, name: 'Susan', age: 22, city: 'Dhaka', flag: '🇧🇩', country: 'Bangladesh', isLocal: true, bio: 'Introverted extrovert. Love pets.', image: 'https://cdn.elitebabes.com/content/260639/0011-02_1200.jpg', action: 'Open Profile' }
+                ],
+                currentProfiles: [],
+
+                init() {
+                    this.loadMoreProfiles();
+                },
+
+                loadMoreProfiles() {
+                    this.loading = true;
+                    setTimeout(() => {
+                        let local = this.allProfiles.filter(p => p.country === this.detectedCountry);
+                        let others = this.allProfiles.filter(p => p.country !== this.detectedCountry);
+                        let combined = [...local.sort(() => 0.5 - Math.random()), ...others.sort(() => 0.5 - Math.random())];
+                        this.currentProfiles = combined.slice(0, 12);
+                        this.loading = false;
+                    }, 400);
+                },
+
+                getActionClass(action) {
+                    switch(action) {
+                        case 'Chat Me': return 'bg-pink-600 hover:bg-pink-500 text-white shadow-pink-600/30';
+                        case 'Add Me': return 'bg-purple-600 hover:bg-purple-500 text-white shadow-purple-600/30';
+                        case 'Connect Me': return 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-600/30';
+                        default: return 'bg-white/10 hover:bg-white/20 text-white border border-white/10';
+                    }
+                },
+
+                openModal(profile) {
+                    this.selectedProfile = profile;
+                    this.showModal = true;
+                }
+            }
+        }
+    </script>
+</body>
+</html>
